@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الجنرال — منصة التاريخ</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px;
+      line-height: 1.6;
+    }
+    .card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.4rem; }
+    .status {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      margin: 12px 0;
+      font-size: 0.95rem;
+    }
+    .ok { border-color: #22c55e; color: #86efac; }
+    .err { border-color: #ef4444; color: #fca5a5; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    pre {
+      background: #020617;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      direction: ltr;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>الجنرال</h1>
+    <p>نسخة تشغيل أولية مربوطة بـ Supabase لاختبار النشر والصلاحيات.</p>
+    <div id="status" class="status">جاري تهيئة الاتصال...</div>
+    <button id="testBtn" type="button">إعادة اختبار الاتصال</button>
+    <pre id="output"></pre>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://hpydhurykgdsrcgbioto.supabase.co";
+    // ضع هنا المفتاح العام (Publishable / anon key) من لوحة Supabase -> Project Settings -> API Keys
+    const SUPABASE_ANON_KEY = "PUT_YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE";
+
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+    const testBtn = document.getElementById("testBtn");
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function checkConnection() {
+      statusEl.className = "status";
+      statusEl.textContent = "جاري فحص الاتصال بـ Supabase...";
+
+      if (SUPABASE_ANON_KEY.includes("PUT_YOUR_")) {
+        statusEl.className = "status err";
+        statusEl.textContent = "الواجهة شغالة، لكن يلزم وضع مفتاح Supabase العام مكان PUT_YOUR_...";
+        return;
+      }
+
+      try {
+        // غيّر اسم الجدول حسب جدولك الفعلي في Supabase
+        const { data, error } = await supabase.from("lessons").select("*").limit(5);
+        if (error) {
+          statusEl.className = "status err";
+          statusEl.textContent = "تم الوصول لـ Supabase لكن حدث خطأ في الاستعلام (راجع RLS أو اسم الجدول).";
+          outputEl.textContent = JSON.stringify(error, null, 2);
+          return;
+        }
+        statusEl.className = "status ok";
+        statusEl.textContent = "الاتصال ناجح مع Supabase.";
+        outputEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusEl.className = "status err";
+        statusEl.textContent = "فشل غير متوقع أثناء الاتصال.";
+        outputEl.textContent = String(err);
+      }
+    }
+
+    testBtn.addEventListener("click", checkConnection);
+    checkConnection();
+  </script>
+</body>
+</html>
