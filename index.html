@@ -23,7 +23,7 @@
 
     <div class="row">
       <input id="keyInput" type="text" value="sb_publishable_xWd51-kiNA_DzDHmw9GvCQ_oIB8o9sy" placeholder="Supabase Publishable / anon key" />
-      <input id="tableInput" type="text" value="lessons" placeholder="اسم الجدول (مثلاً lessons)" style="max-width:170px" />
+      <input id="tableInput" type="text" value="lessons" placeholder="اسم الجدول" style="max-width:170px" />
     </div>
 
     <div id="status" class="status">جاري تهيئة الاتصال...</div>
@@ -31,9 +31,8 @@
     <pre id="output"></pre>
   </div>
 
-  <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
     const SUPABASE_URL = "https://hpydhurykgdsrcgbioto.supabase.co";
     const statusEl = document.getElementById("status");
     const outputEl = document.getElementById("output");
@@ -43,4 +42,46 @@
 
     async function checkConnection() {
       const apiKey = keyInput.value.trim();
-      const tableName = (tableInput
+      const tableName = (tableInput.value.trim() || "lessons");
+      outputEl.textContent = "";
+
+      if (!window.supabase || !window.supabase.createClient) {
+        statusEl.className = "status err";
+        statusEl.textContent = "تعذر تحميل مكتبة Supabase من CDN (جرّب شبكة مختلفة أو VPN).";
+        return;
+      }
+
+      if (!apiKey) {
+        statusEl.className = "status err";
+        statusEl.textContent = "اكتب مفتاح Supabase أولاً.";
+        return;
+      }
+
+      statusEl.className = "status";
+      statusEl.textContent = "جاري فحص الاتصال بـ Supabase...";
+
+      const client = window.supabase.createClient(SUPABASE_URL, apiKey);
+
+      try {
+        const { data, error } = await client.from(tableName).select("*").limit(5);
+        if (error) {
+          statusEl.className = "status err";
+          statusEl.textContent = "تم الوصول لـ Supabase لكن حدث خطأ في الاستعلام.";
+          outputEl.textContent = JSON.stringify(error, null, 2);
+          return;
+        }
+        statusEl.className = "status ok";
+        statusEl.textContent = "الاتصال ناجح مع Supabase.";
+        outputEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusEl.className = "status err";
+        statusEl.textContent = "فشل غير متوقع أثناء الاتصال.";
+        outputEl.textContent = String(err);
+      }
+    }
+
+    testBtn.addEventListener("click", checkConnection);
+    window.addEventListener("load", checkConnection);
+  </script>
+</body>
+</html>
