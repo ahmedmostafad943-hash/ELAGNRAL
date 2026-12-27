@@ -10,6 +10,8 @@
     h1{margin:0 0 8px;font-size:1.4rem}
     .status{padding:10px 14px;border-radius:8px;background:#0f172a;border:1px solid #475569;margin:12px 0;font-size:.95rem}
     .ok{border-color:#22c55e;color:#86efac}.err{border-color:#ef4444;color:#fca5a5}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    input{flex:1;min-width:220px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:9px 12px;font-size:.9rem;direction:ltr;text-align:left}
     button{background:#2563eb;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:.95rem;cursor:pointer}
     pre{background:#020617;padding:12px;border-radius:8px;overflow-x:auto;font-size:.85rem;direction:ltr;text-align:left}
   </style>
@@ -18,40 +20,27 @@
   <div class="card">
     <h1>الجنرال</h1>
     <p>نسخة تشغيل أولية مربوطة بـ Supabase لاختبار النشر والصلاحيات.</p>
+
+    <div class="row">
+      <input id="keyInput" type="text" value="sb_publishable_xWd51-kiNA_DzDHmw9GvCQ_oIB8o9sy" placeholder="Supabase Publishable / anon key" />
+      <input id="tableInput" type="text" value="lessons" placeholder="اسم الجدول (مثلاً lessons)" style="max-width:170px" />
+    </div>
+
     <div id="status" class="status">جاري تهيئة الاتصال...</div>
     <button id="testBtn" type="button">إعادة اختبار الاتصال</button>
     <pre id="output"></pre>
   </div>
+
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
     const SUPABASE_URL = "https://hpydhurykgdsrcgbioto.supabase.co";
-    const SUPABASE_ANON_KEY = "Sb_publishable_xWd51-kiNA_DzDHmw9GvCQ_oIB8o9sy";
     const statusEl = document.getElementById("status");
     const outputEl = document.getElementById("output");
+    const keyInput = document.getElementById("keyInput");
+    const tableInput = document.getElementById("tableInput");
     const testBtn = document.getElementById("testBtn");
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     async function checkConnection() {
-      statusEl.className = "status";
-      statusEl.textContent = "جاري فحص الاتصال بـ Supabase...";
-      try {
-        const { data, error } = await supabase.from("lessons").select("*").limit(5);
-        if (error) {
-          statusEl.className = "status err";
-          statusEl.textContent = "تم الوصول لـ Supabase لكن حدث خطأ في الاستعلام (راجع RLS أو اسم الجدول).";
-          outputEl.textContent = JSON.stringify(error, null, 2);
-          return;
-        }
-        statusEl.className = "status ok";
-        statusEl.textContent = "الاتصال ناجح مع Supabase.";
-        outputEl.textContent = JSON.stringify(data, null, 2);
-      } catch (err) {
-        statusEl.className = "status err";
-        statusEl.textContent = "فشل غير متوقع أثناء الاتصال.";
-        outputEl.textContent = String(err);
-      }
-    }
-    testBtn.addEventListener("click", checkConnection);
-    checkConnection();
-  </script>
-</body>
-</html>
+      const apiKey = keyInput.value.trim();
+      const tableName = (tableInput
