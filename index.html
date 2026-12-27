@@ -5,83 +5,311 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الجنرال — منصة التاريخ</title>
   <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:24px;line-height:1.6}
-    .card{max-width:680px;margin:0 auto;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}
-    h1{margin:0 0 8px;font-size:1.4rem}
-    .status{padding:10px 14px;border-radius:8px;background:#0f172a;border:1px solid #475569;margin:12px 0;font-size:.95rem}
-    .ok{border-color:#22c55e;color:#86efac}.err{border-color:#ef4444;color:#fca5a5}
-    .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-    input{flex:1;min-width:220px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:9px 12px;font-size:.9rem;direction:ltr;text-align:left}
-    button{background:#2563eb;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:.95rem;cursor:pointer}
-    pre{background:#020617;padding:12px;border-radius:8px;overflow-x:auto;font-size:.85rem;direction:ltr;text-align:left}
+    :root{
+      --bg:#0b1120;
+      --panel:#111827;
+      --card:#1e293b;
+      --border:#334155;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --accent:#d97706;
+      --accent-hover:#b45309;
+      --ok:#22c55e;
+      --err:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:linear-gradient(180deg,#0b1120 0%,#0f172a 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      background:rgba(15,23,42,.92);
+      backdrop-filter:blur(10px);
+      border-bottom:1px solid var(--border);
+      padding:14px 20px;
+    }
+    .header-inner{
+      max-width:1080px;
+      margin:0 auto;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .brand{display:flex;align-items:center;gap:10px}
+    .badge{
+      width:40px;height:40px;border-radius:10px;
+      background:var(--accent);color:#0b1120;
+      display:grid;place-items:center;font-weight:800;font-size:1.1rem;
+    }
+    .brand h1{margin:0;font-size:1.25rem}
+    .brand p{margin:0;font-size:.82rem;color:var(--muted)}
+    .actions{display:flex;gap:8px;align-items:center}
+    button{
+      border:1px solid var(--border);
+      background:var(--card);
+      color:var(--text);
+      border-radius:10px;
+      padding:9px 14px;
+      font-size:.9rem;
+      cursor:pointer;
+      transition:.15s;
+    }
+    button.primary{background:var(--accent);border-color:var(--accent);color:#0b1120;font-weight:700}
+    button.primary:hover{background:var(--accent-hover)}
+    button:hover{border-color:#64748b}
+
+    main{max-width:1080px;margin:0 auto;padding:22px 20px 48px}
+    .toolbar{
+      display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;
+    }
+    .search-box{
+      flex:1;min-width:220px;
+      background:var(--panel);border:1px solid var(--border);
+      color:var(--text);border-radius:10px;padding:10px 14px;font-size:.95rem;
+    }
+    .units{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+    .chip{padding:7px 13px;border-radius:999px;font-size:.85rem}
+    .chip.active{background:var(--accent);color:#0b1120;border-color:var(--accent);font-weight:700}
+
+    .status{
+      padding:10px 14px;border-radius:10px;
+      background:var(--panel);border:1px solid var(--border);
+      margin-bottom:18px;font-size:.9rem;color:var(--muted);
+    }
+    .status.ok{border-color:rgba(34,197,94,.45);color:#86efac}
+    .status.err{border-color:rgba(239,68,68,.5);color:#fca5a5}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+      gap:14px;
+    }
+    .lesson-card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      cursor:pointer;
+      transition:.15s;
+    }
+    .lesson-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+    .unit-tag{
+      align-self:flex-start;
+      font-size:.78rem;
+      background:rgba(217,119,6,.16);
+      color:#fbbf24;
+      border:1px solid rgba(217,119,6,.35);
+      padding:3px 10px;
+      border-radius:999px;
+    }
+    .lesson-card h2{margin:0;font-size:1.08rem;line-height:1.45}
+    .excerpt{
+      margin:0;color:var(--muted);font-size:.92rem;
+      display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    }
+    .meta{margin-top:auto;font-size:.78rem;color:var(--muted)}
+
+    .backdrop{
+      position:fixed;inset:0;background:rgba(2,6,23,.78);
+      display:none;align-items:center;justify-content:center;padding:18px;z-index:50;
+    }
+    .backdrop.open{display:flex}
+    .modal{
+      width:100%;max-width:720px;max-height:86vh;overflow:auto;
+      background:var(--panel);border:1px solid var(--border);
+      border-radius:16px;padding:22px;
+    }
+    .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .modal h2{margin:6px 0 0;font-size:1.3rem}
+    .modal-body{
+      margin-top:16px;padding-top:16px;border-top:1px solid var(--border);
+      white-space:pre-wrap;line-height:1.85;color:#e2e8f0;font-size:1rem;
+    }
+    .empty{
+      text-align:center;padding:42px 20px;border:1px dashed var(--border);
+      border-radius:14px;color:var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>الجنرال</h1>
-    <p>نسخة تشغيل أولية مربوطة بـ Supabase لاختبار النشر والصلاحيات.</p>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="badge">ج</div>
+        <div>
+          <h1>الجنرال</h1>
+          <p>منصة التاريخ — الثانوية العامة</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" class="primary" type="button">تحديث الدروس</button>
+      </div>
+    </div>
+  </header>
 
-    <div class="row">
-      <input id="keyInput" type="text" value="sb_publishable_xWd51-kiNA_DzDHmw9GvCQ_oIB8o9sy" placeholder="Supabase Publishable / anon key" />
-      <input id="tableInput" type="text" value="lessons" placeholder="اسم الجدول" style="max-width:170px" />
+  <main>
+    <div class="toolbar">
+      <input id="searchInput" class="search-box" type="search" placeholder="ابحث باسم الدرس أو محتواه..." />
     </div>
 
-    <div id="status" class="status">جاري تهيئة الاتصال...</div>
-    <button id="testBtn" type="button">إعادة اختبار الاتصال</button>
-    <pre id="output"></pre>
+    <div id="unitsBar" class="units"></div>
+    <div id="statusBox" class="status">جاري تحميل الدروس...</div>
+    <div id="lessonsGrid" class="grid"></div>
+  </main>
+
+  <div id="readerBackdrop" class="backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span id="modalUnit" class="unit-tag"></span>
+          <h2 id="modalTitle"></h2>
+        </div>
+        <button id="closeModalBtn" type="button">إغلاق</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
     const SUPABASE_URL = "https://hpydhurykgdsrcgbioto.supabase.co";
-    const statusEl = document.getElementById("status");
-    const outputEl = document.getElementById("output");
-    const keyInput = document.getElementById("keyInput");
-    const tableInput = document.getElementById("tableInput");
-    const testBtn = document.getElementById("testBtn");
+    const SUPABASE_KEY = "sb_publishable_xWd51-kiNA_DzDHmw9GvCQ_oIB8o9sy";
 
-    async function checkConnection() {
-      const apiKey = keyInput.value.trim();
-      const tableName = (tableInput.value.trim() || "lessons");
-      outputEl.textContent = "";
+    const statusBox = document.getElementById("statusBox");
+    const lessonsGrid = document.getElementById("lessonsGrid");
+    const unitsBar = document.getElementById("unitsBar");
+    const searchInput = document.getElementById("searchInput");
+    const refreshBtn = document.getElementById("refreshBtn");
 
-      if (!window.supabase || !window.supabase.createClient) {
-        statusEl.className = "status err";
-        statusEl.textContent = "تعذر تحميل مكتبة Supabase من CDN (جرّب شبكة مختلفة أو VPN).";
-        return;
-      }
+    const backdrop = document.getElementById("readerBackdrop");
+    const modalUnit = document.getElementById("modalUnit");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const closeModalBtn = document.getElementById("closeModalBtn");
 
-      if (!apiKey) {
-        statusEl.className = "status err";
-        statusEl.textContent = "اكتب مفتاح Supabase أولاً.";
-        return;
-      }
+    let allLessons = [];
+    let selectedUnit = "الكل";
 
-      statusEl.className = "status";
-      statusEl.textContent = "جاري فحص الاتصال بـ Supabase...";
-
-      const client = window.supabase.createClient(SUPABASE_URL, apiKey);
-
-      try {
-        const { data, error } = await client.from(tableName).select("*").limit(5);
-        if (error) {
-          statusEl.className = "status err";
-          statusEl.textContent = "تم الوصول لـ Supabase لكن حدث خطأ في الاستعلام.";
-          outputEl.textContent = JSON.stringify(error, null, 2);
-          return;
-        }
-        statusEl.className = "status ok";
-        statusEl.textContent = "الاتصال ناجح مع Supabase.";
-        outputEl.textContent = JSON.stringify(data, null, 2);
-      } catch (err) {
-        statusEl.className = "status err";
-        statusEl.textContent = "فشل غير متوقع أثناء الاتصال.";
-        outputEl.textContent = String(err);
-      }
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
     }
 
-    testBtn.addEventListener("click", checkConnection);
-    window.addEventListener("load", checkConnection);
+    function renderUnits() {
+      const units = ["الكل", ...new Set(allLessons.map(l => l.unit).filter(Boolean))];
+      unitsBar.innerHTML = "";
+      units.forEach(unit => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (unit === selectedUnit ? " active" : "");
+        btn.textContent = unit;
+        btn.addEventListener("click", () => {
+          selectedUnit = unit;
+          renderUnits();
+          renderLessons();
+        });
+        unitsBar.appendChild(btn);
+      });
+    }
+
+    function openLesson(lesson) {
+      modalUnit.textContent = lesson.unit || "درس";
+      modalTitle.textContent = lesson.title || "بدون عنوان";
+      modalBody.textContent = lesson.content || "لا يوجد محتوى مسجل لهذا الدرس بعد.";
+      backdrop.classList.add("open");
+    }
+
+    function closeLesson() {
+      backdrop.classList.remove("open");
+    }
+
+    function renderLessons() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = allLessons.filter(item => {
+        const matchesUnit = selectedUnit === "الكل" || item.unit === selectedUnit;
+        const text = `${item.title || ""} ${item.unit || ""} ${item.content || ""}`.toLowerCase();
+        const matchesQuery = !q || text.includes(q);
+        return matchesUnit && matchesQuery;
+      });
+
+      lessonsGrid.innerHTML = "";
+      if (!filtered.length) {
+        lessonsGrid.innerHTML = `<div class="empty">لا توجد دروس مطابقة للبحث أو الوحدة الحالية.</div>`;
+        return;
+      }
+
+      filtered.forEach(lesson => {
+        const card = document.createElement("article");
+        card.className = "lesson-card";
+        card.innerHTML = `
+          <span class="unit-tag">${escapeHtml(lesson.unit || "عام")}</span>
+          <h2>${escapeHtml(lesson.title || "بدون عنوان")}</h2>
+          <p class="excerpt">${escapeHtml(lesson.content || "اضغط لفتح تفاصيل الدرس.")}</p>
+          <div class="meta">${formatDate(lesson.created_at)}</div>
+        `;
+        card.addEventListener("click", () => openLesson(lesson));
+        lessonsGrid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadLessons() {
+      statusBox.className = "status";
+      statusBox.textContent = "جاري جلب الدروس من Supabase...";
+
+      if (!window.supabase || !window.supabase.createClient) {
+        statusBox.className = "status err";
+        statusBox.textContent = "تعذر تحميل مكتبة Supabase من الشبكة.";
+        return;
+      }
+
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data, error } = await client
+        .from("lessons")
+        .select("id, title, unit, content, created_at")
+        .order("id", { ascending: true });
+
+      if (error) {
+        statusBox.className = "status err";
+        statusBox.textContent = `تعذر تحميل الدروس: ${error.message}`;
+        return;
+      }
+
+      allLessons = data || [];
+      statusBox.className = "status ok";
+      statusBox.textContent = `تم تحميل ${allLessons.length} درس بنجاح.`;
+      renderUnits();
+      renderLessons();
+    }
+
+    searchInput.addEventListener("input", renderLessons);
+    refreshBtn.addEventListener("click", loadLessons);
+    closeModalBtn.addEventListener("click", closeLesson);
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeLesson();
+    });
+
+    window.addEventListener("load", loadLessons);
   </script>
 </body>
 </html>
